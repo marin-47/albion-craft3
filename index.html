@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Albion Market Pro</title>
+    <style>
+        :root { --bg: #0f172a; --card: #1e293b; --accent: #fbbf24; --text: #f8fafc; --border: #334155; }
+        body { font-family: sans-serif; background: var(--bg); color: var(--text); padding: 20px; margin: 0; display: flex; justify-content: center; }
+        .container { width: 100%; max-width: 450px; background: var(--card); padding: 20px; border-radius: 15px; border: 1px solid var(--border); }
+        h2 { text-align: center; color: var(--accent); font-size: 1.5rem; }
+        
+        /* Arama Listesi Stili */
+        .search-box { position: relative; margin-bottom: 20px; }
+        input, select { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid var(--border); background: #020617; color: white; box-sizing: border-box; }
+        .dropdown { position: absolute; width: 100%; background: #1e293b; border: 1px solid var(--border); max-height: 200px; overflow-y: auto; z-index: 10; display: none; border-radius: 0 0 8px 8px; }
+        .dropdown div { padding: 10px; cursor: pointer; border-bottom: 1px solid #334155; }
+        .dropdown div:hover { background: #334155; color: var(--accent); }
+
+        .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 15px; }
+        .btn { width: 100%; padding: 15px; margin-top: 15px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; background: var(--accent); color: #000; }
+        .result { margin-top: 20px; padding: 15px; background: #020617; border-radius: 8px; border-left: 4px solid var(--accent); display: none; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Albion Market Expert</h2>
+
+    <div class="search-box">
+        <label>Item Ara (Yazmaya Başla...)</label>
+        <input type="text" id="itemInput" placeholder="Örn: Bag, Sword, Scholar..." oninput="filterItems()">
+        <div id="itemDropdown" class="dropdown"></div>
+    </div>
+
+    <select id="city">
+        <option value="Caerleon">Caerleon</option>
+        <option value="Martlock">Martlock</option>
+        <option value="Lymhurst">Lymhurst</option>
+        <option value="Bridgewatch">Bridgewatch</option>
+        <option value="Fort Sterling">Fort Sterling</option>
+        <option value="Thetford">Thetford</option>
+    </select>
+
+    <button class="btn" onclick="fetchAndCalc()">FİYATLARI ÇEK VE HESAPLA</button>
+
+    <div id="result" class="result">
+        <div id="priceLabel">Fiyat: -</div>
+        <div id="profitLabel" style="font-size: 1.2rem; font-weight: bold; margin-top:10px;">Kar: -</div>
+    </div>
+</div>
+
+<script>
+    // En popüler başlangıç itemları (Burayı istediğin kadar uzatabilirsin)
+    const items = [
+        "T4_BAG", "T5_BAG", "T6_BAG", "T7_BAG", "T8_BAG",
+        "T4_CAPE", "T5_CAPE", "T6_CAPE", "T7_CAPE", "T8_CAPE",
+        "T4_SWORD", "T5_SWORD", "T6_SWORD", "T7_SWORD", "T8_SWORD",
+        "T4_HEAD_CLOTH_SET1", "T5_HEAD_CLOTH_SET1", "T6_HEAD_CLOTH_SET1",
+        "T4_ARMOR_CLOTH_SET1", "T5_ARMOR_CLOTH_SET1", "T6_ARMOR_CLOTH_SET1",
+        "T4_SHOES_CLOTH_SET1", "T5_SHOES_CLOTH_SET1", "T6_SHOES_CLOTH_SET1"
+    ];
+
+    let selectedItem = "";
+
+    function filterItems() {
+        const input = document.getElementById("itemInput").value.toUpperCase();
+        const dropdown = document.getElementById("itemDropdown");
+        dropdown.innerHTML = "";
+        
+        if (!input) { dropdown.style.display = "none"; return; }
+
+        const filtered = items.filter(i => i.includes(input));
+        
+        filtered.forEach(item => {
+            const div = document.createElement("div");
+            div.innerText = item.replace(/_/g, " ");
+            div.onclick = () => {
+                document.getElementById("itemInput").value = item;
+                selectedItem = item;
+                dropdown.style.display = "none";
+            };
+            dropdown.appendChild(div);
+        });
+        dropdown.style.display = filtered.length ? "block" : "none";
+    }
+
+    async function fetchAndCalc() {
+        if (!selectedItem) { alert("Önce listeden bir item seç knk!"); return; }
+        
+        const city = document.getElementById("city").value;
+        const resDiv = document.getElementById("result");
+        
+        try {
+            const r = await fetch(`https://west.albion-online-data.com/api/v2/stats/prices/${selectedItem}?locations=${city}`);
+            const data = await r.json();
+            
+            if (data[0] && data[0].sell_price_min > 0) {
+                const price = data[0].sell_price_min;
+                const tax = price * 0.065;
+                const net = price - tax;
+
+                resDiv.style.display = "block";
+                document.getElementById("priceLabel").innerText = `Market Fiyatı: ${price.toLocaleString()} Silver`;
+                document.getElementById("profitLabel").innerText = `Vergi Sonrası Net: ${Math.round(net).toLocaleString()} Silver`;
+                document.getElementById("profitLabel").style.color = "#4ade80";
+            } else {
+                alert("Bu şehirde bu item için güncel fiyat yok.");
+            }
+        } catch (e) {
+            alert("API hatası! Tekrar dene.");
+        }
+    }
+</script>
+
+</body>
+</html>
